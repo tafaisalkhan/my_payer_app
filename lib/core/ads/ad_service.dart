@@ -11,6 +11,7 @@ class AdService {
   static const String priceRemoveAds = r'$4.99';
   static const String _prefKeyRemoveAds = 'is_ads_removed';
   static const String _prefKeyRewardAdFreeUntil = 'reward_ad_free_until';
+  static const bool adsTemporarilySuspended = true;
 
   bool _isInitialized = false;
   final ValueNotifier<bool> isInitializedNotifier = ValueNotifier<bool>(false);
@@ -34,7 +35,8 @@ class AdService {
   }
 
   bool get isRewardAdFreeActive {
-    return _rewardAdFreeUntil != null && DateTime.now().isBefore(_rewardAdFreeUntil!);
+    return _rewardAdFreeUntil != null &&
+        DateTime.now().isBefore(_rewardAdFreeUntil!);
   }
 
   String get remainingRewardAdFreeText {
@@ -48,11 +50,21 @@ class AdService {
     return '${minutes}m left';
   }
 
-  /// Google Test AdMob IDs by default (production IDs in gitignored admob_secrets.json)
-  static const String appId = String.fromEnvironment('ADMOB_APP_ID', defaultValue: 'ca-app-pub-3940256099942544~3347511713');
-  static const String bannerId = String.fromEnvironment('ADMOB_BANNER_ID', defaultValue: 'ca-app-pub-3940256099942544/6300978111');
-  static const String interstitialId = String.fromEnvironment('ADMOB_INTERSTITIAL_ID', defaultValue: 'ca-app-pub-3940256099942544/1033173712');
-  static const String rewardId = String.fromEnvironment('ADMOB_REWARDED_ID', defaultValue: 'ca-app-pub-3940256099942544/5224354917');
+  /// Production IDs must be supplied by excluded build configuration.
+  /// There is intentionally no Google test-ID fallback.
+  static const String appId = String.fromEnvironment('ADMOB_APP_ID');
+  static const String bannerId = String.fromEnvironment('ADMOB_BANNER_ID');
+  static const String interstitialId =
+      String.fromEnvironment('ADMOB_INTERSTITIAL_ID');
+  static const String rewardId = String.fromEnvironment('ADMOB_REWARDED_ID');
+  static bool get hasProductionAdIds =>
+      appId.isNotEmpty &&
+      bannerId.isNotEmpty &&
+      interstitialId.isNotEmpty &&
+      rewardId.isNotEmpty;
+
+  bool get isRewardedReady =>
+      !adsTemporarilySuspended && hasProductionAdIds && _rewardedAd != null;
 
   static String get bannerAdUnitId {
     if (kIsWeb) return '';
@@ -71,10 +83,12 @@ class AdService {
 
   int _navigationCount = 0;
   bool _canShowInterstitial = false;
-  static const int _interstitialNavigationFrequency = 4; // Trigger on every 4 to 5 navigations
+  static const int _interstitialNavigationFrequency =
+      4; // Trigger on every 4 to 5 navigations
 
   /// Start loading ads after the first dashboard frame, and defer interstitials.
   void onDashboardVisible() {
+    if (adsTemporarilySuspended || !hasProductionAdIds) return;
     if (_dashboardVisible) return;
     _dashboardVisible = true;
     initialize();
@@ -85,10 +99,12 @@ class AdService {
 
   /// Tracks screen or tab navigation and shows interstitial every 4 to 5 navigations
   void registerNavigationAndMaybeShowInterstitial() {
+    if (adsTemporarilySuspended || !hasProductionAdIds) return;
     if (!_canShowInterstitial) return;
     if (isAdsRemoved) return;
     _navigationCount++;
-    debugPrint('AdService: Navigation count = $_navigationCount / $_interstitialNavigationFrequency');
+    debugPrint(
+        'AdService: Navigation count = $_navigationCount / $_interstitialNavigationFrequency');
     if (_navigationCount >= _interstitialNavigationFrequency) {
       _navigationCount = 0;
       showInterstitialAd();
@@ -105,6 +121,12 @@ class AdService {
       }
       final isLifetime = prefs.getBool(_prefKeyRemoveAds) ?? false;
       isAdsRemovedNotifier.value = isLifetime || isRewardAdFreeActive;
+
+      if (adsTemporarilySuspended || !hasProductionAdIds) {
+        debugPrint(
+            'AdService disabled: suspension active or production IDs unavailable.');
+        return;
+      }
 
       if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
         await MobileAds.instance.initialize();
@@ -134,7 +156,8 @@ class AdService {
       _rewardedAd?.dispose();
       _rewardedAd = null;
 
-      debugPrint('Product remove_ads ($priceRemoveAds) purchased successfully!');
+      debugPrint(
+          'Product remove_ads ($priceRemoveAds) purchased successfully!');
       return true;
     } catch (e) {
       debugPrint('Error purchasing remove_ads: $e');
@@ -155,12 +178,14 @@ class AdService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final now = DateTime.now();
-      final base = (_rewardAdFreeUntil != null && now.isBefore(_rewardAdFreeUntil!))
-          ? _rewardAdFreeUntil!
-          : now;
+      final base =
+          (_rewardAdFreeUntil != null && now.isBefore(_rewardAdFreeUntil!))
+              ? _rewardAdFreeUntil!
+              : now;
       final newUntil = base.add(Duration(hours: hours));
       _rewardAdFreeUntil = newUntil;
-      await prefs.setInt(_prefKeyRewardAdFreeUntil, newUntil.millisecondsSinceEpoch);
+      await prefs.setInt(
+          _prefKeyRewardAdFreeUntil, newUntil.millisecondsSinceEpoch);
       isAdsRemovedNotifier.value = true;
 
       // Dispose preloaded interstitial
@@ -178,7 +203,11 @@ class AdService {
     required Function(Ad, LoadAdError) onAdFailedToLoad,
     AdSize size = AdSize.banner,
   }) {
-    if (!_dashboardVisible || !_isInitialized || isAdsRemoved) return null;
+    if (adsTemporarilySuspended ||
+        !hasProductionAdIds ||
+        !_dashboardVisible ||
+        !_isInitialized ||
+        isAdsRemoved) return null;
 
     return BannerAd(
       adUnitId: bannerAdUnitId,
@@ -195,6 +224,7 @@ class AdService {
 
   /// 2. INTERSTITIAL AD
   void loadInterstitialAd() {
+    if (adsTemporarilySuspended || !hasProductionAdIds) return;
     if (!_dashboardVisible || !_isInitialized || isAdsRemoved) return;
     if (_isInterstitialLoading || _interstitialAd != null) return;
     _isInterstitialLoading = true;
@@ -218,7 +248,11 @@ class AdService {
   }
 
   void showInterstitialAd({VoidCallback? onDismissed}) {
-    if (!_dashboardVisible || !_isInitialized || isAdsRemoved) {
+    if (adsTemporarilySuspended ||
+        !hasProductionAdIds ||
+        !_dashboardVisible ||
+        !_isInitialized ||
+        isAdsRemoved) {
       onDismissed?.call();
       return;
     }
@@ -253,7 +287,7 @@ class AdService {
 
   /// 3. REWARDED AD
   void loadRewardedAd() {
-    if (isAdsRemoved) return;
+    if (adsTemporarilySuspended || !hasProductionAdIds || isAdsRemoved) return;
     if (_isRewardedLoading || _rewardedAd != null) return;
     _isRewardedLoading = true;
 
@@ -279,8 +313,7 @@ class AdService {
     required Function(RewardItem reward) onUserEarnedReward,
     VoidCallback? onDismissed,
   }) {
-    if (isAdsRemoved) {
-      onUserEarnedReward(RewardItem(100, 'blessing_points'));
+    if (!isRewardedReady) {
       onDismissed?.call();
       return;
     }
