@@ -18,6 +18,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.KeyEvent
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -161,6 +165,61 @@ class MainActivity: FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.mynamaz.scheduler/support"
+        ).setMethodCallHandler { call, result ->
+            val listing = "https://play.google.com/store/apps/details?id=$packageName"
+            try {
+                when (call.method) {
+                    "checkForAppUpdate" -> {
+                        AppUpdateManagerFactory.create(this).appUpdateInfo
+                            .addOnSuccessListener { info ->
+                                val available = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE ||
+                                    info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+                                result.success(if (available) info.availableVersionCode() else null)
+                            }
+                            .addOnFailureListener { result.success(null) }
+                    }
+                    "startAppUpdate" -> {
+                        val manager = AppUpdateManagerFactory.create(this)
+                        manager.appUpdateInfo
+                            .addOnSuccessListener { info ->
+                                try {
+                                    val started = info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) &&
+                                        manager.startUpdateFlowForResult(
+                                            info, this, AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build(), 730
+                                        )
+                                    result.success(started)
+                                } catch (_: Exception) {
+                                    result.success(false)
+                                }
+                            }
+                            .addOnFailureListener { result.success(false) }
+                    }
+                    "rateApp" -> {
+                        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+                        try {
+                            startActivity(market)
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(listing)))
+                        }
+                        result.success(null)
+                    }
+                    "shareApp" -> {
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "Try My Namaz Scheduler: $listing")
+                        }
+                        startActivity(Intent.createChooser(share, null))
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (error: Exception) {
+                result.error("SUPPORT_ACTION_FAILED", error.message, null)
+            }
+        }
 
         createSystemAlarmChannels()
 

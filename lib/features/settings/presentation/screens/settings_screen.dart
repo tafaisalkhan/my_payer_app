@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:mynamaz_scheduler/features/support/support_actions.dart';
+import 'package:mynamaz_scheduler/features/support/support_dialog.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mynamaz_scheduler/core/ads/ad_service.dart';
@@ -9,7 +11,8 @@ import 'package:mynamaz_scheduler/features/prayer/data/repositories/prayer_repos
 import 'package:mynamaz_scheduler/features/prayer/presentation/providers/prayer_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
+final themeModeProvider =
+    StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
   return ThemeModeNotifier();
 });
 
@@ -68,7 +71,8 @@ class SettingsStateNotifier extends StateNotifier<Map<String, dynamic>> {
       'adhan_sound_enabled': prefs.getBool('adhan_sound_enabled') ?? true,
       'quran_notifications': prefs.getBool('quran_notifications') ?? true,
       'task_notifications': prefs.getBool('task_notifications') ?? true,
-      'pre_prayer_reminder_mins': prefs.getInt('pre_prayer_reminder_mins') ?? 10,
+      'pre_prayer_reminder_mins':
+          prefs.getInt('pre_prayer_reminder_mins') ?? 10,
     };
   }
 
@@ -140,23 +144,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.location_on, color: AppTheme.emeraldPrimary),
+                          Icon(Icons.location_on,
+                              color: AppTheme.emeraldPrimary),
                           SizedBox(width: 10),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('GPS Location', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                              Text('Update coordinates & city', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                              Text('GPS Location',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15)),
+                              Text('Update coordinates & city',
+                                  style: TextStyle(
+                                      fontSize: 12, color: Colors.grey)),
                             ],
                           ),
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.refresh, color: AppTheme.emeraldPrimary),
+                        icon: const Icon(Icons.refresh,
+                            color: AppTheme.emeraldPrimary),
                         onPressed: () {
                           ref.invalidate(locationDataProvider);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Updating location...')),
+                            const SnackBar(
+                                content: Text('Updating location...')),
                           );
                         },
                       ),
@@ -167,7 +179,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       Icon(Icons.calculate, color: AppTheme.emeraldPrimary),
                       SizedBox(width: 10),
-                      Text('Prayer Calculation Method', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      Text('Prayer Calculation Method',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 15)),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -176,8 +190,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     initialValue: settings.method,
                     isExpanded: true,
                     decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
                     items: _calculationMethods.entries.map((entry) {
                       return DropdownMenuItem<String>(
@@ -191,7 +207,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     }).toList(),
                     onChanged: (val) {
                       if (val != null) {
-                        ref.read(prayerSettingsProvider.notifier).updateMethod(val);
+                        ref
+                            .read(prayerSettingsProvider.notifier)
+                            .updateMethod(val);
                       }
                     },
                   ),
@@ -200,7 +218,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       Icon(Icons.gavel, color: AppTheme.emeraldPrimary),
                       SizedBox(width: 10),
-                      Text('Asr Jurisprudence (Madhab)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      Text('Asr Jurisprudence (Madhab)',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 15)),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -208,22 +228,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       Expanded(
                         child: ChoiceChip(
-                          label: const Center(child: Text('Hanafi (Later Asr)')),
+                          label:
+                              const Center(child: Text('Hanafi (Later Asr)')),
                           selected: settings.madhab == 'HANAFI',
-                          selectedColor: AppTheme.emeraldPrimary.withValues(alpha: 0.2),
+                          selectedColor:
+                              AppTheme.emeraldPrimary.withValues(alpha: 0.2),
                           onSelected: (_) {
-                            ref.read(prayerSettingsProvider.notifier).updateMadhab('HANAFI');
+                            ref
+                                .read(prayerSettingsProvider.notifier)
+                                .updateMadhab('HANAFI');
                           },
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: ChoiceChip(
-                          label: const Center(child: Text('Shafi\'i / Standard')),
+                          label:
+                              const Center(child: Text('Shafi\'i / Standard')),
                           selected: settings.madhab != 'HANAFI',
-                          selectedColor: AppTheme.emeraldPrimary.withValues(alpha: 0.2),
+                          selectedColor:
+                              AppTheme.emeraldPrimary.withValues(alpha: 0.2),
                           onSelected: (_) {
-                            ref.read(prayerSettingsProvider.notifier).updateMadhab('SHAFI');
+                            ref
+                                .read(prayerSettingsProvider.notifier)
+                                .updateMadhab('SHAFI');
                           },
                         ),
                       ),
@@ -232,8 +260,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const Divider(height: 24),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.tune, color: AppTheme.emeraldPrimary),
-                    title: const Text('Prayer Time Offsets', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    leading:
+                        const Icon(Icons.tune, color: AppTheme.emeraldPrimary),
+                    title: const Text('Prayer Time Offsets',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 15)),
                     subtitle: const Text('Manually adjust prayer minutes'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _showOffsetsDialog(context, settings),
@@ -241,10 +272,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const Divider(height: 24),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.calendar_month, color: AppTheme.emeraldPrimary),
+                    leading: const Icon(Icons.calendar_month,
+                        color: AppTheme.emeraldPrimary),
                     title: const Text('Yearly Namaz calendar',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                    subtitle: const Text('Browse every month, week, day and prayer time'),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 15)),
+                    subtitle: const Text(
+                        'Browse every month, week, day and prayer time'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/prayer-records?view=year'),
                   ),
@@ -253,36 +287,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 20),
-
           _buildSectionHeader('Notifications & Audio'),
           Card(
             child: Column(
               children: [
                 SwitchListTile(
-                  secondary: const Icon(Icons.notifications_active, color: AppTheme.emeraldPrimary),
+                  secondary: const Icon(Icons.notifications_active,
+                      color: AppTheme.emeraldPrimary),
                   title: const Text('Prayer Notifications'),
                   subtitle: const Text('Receive alerts at prayer time'),
                   value: appSettings['namaz_notifications'] ?? true,
                   onChanged: (val) {
-                    ref.read(settingsNotifierProvider.notifier).setBool('namaz_notifications', val);
+                    ref
+                        .read(settingsNotifierProvider.notifier)
+                        .setBool('namaz_notifications', val);
                   },
                 ),
                 const Divider(),
                 SwitchListTile(
-                  secondary: const Icon(Icons.volume_up, color: AppTheme.emeraldPrimary),
+                  secondary: const Icon(Icons.volume_up,
+                      color: AppTheme.emeraldPrimary),
                   title: const Text('Short Adhan Sound'),
                   subtitle: const Text('Play "Allahu Akbar, Allahu Akbar"'),
                   value: appSettings['adhan_sound_enabled'] ?? true,
                   onChanged: (val) {
-                    ref.read(settingsNotifierProvider.notifier).setBool('adhan_sound_enabled', val);
+                    ref
+                        .read(settingsNotifierProvider.notifier)
+                        .setBool('adhan_sound_enabled', val);
                   },
                 ),
                 if (appSettings['adhan_sound_enabled'] ?? true)
                   ListTile(
-                    leading: Icon(Icons.play_circle_fill, color: AppTheme.goldAccent),
+                    leading: Icon(Icons.play_circle_fill,
+                        color: AppTheme.goldAccent),
                     title: const Text('Preview Short Adhan Audio'),
                     trailing: ElevatedButton.icon(
-                      icon: Icon(_isPlayingAdhan ? Icons.stop : Icons.play_arrow),
+                      icon:
+                          Icon(_isPlayingAdhan ? Icons.stop : Icons.play_arrow),
                       label: Text(_isPlayingAdhan ? 'Stop' : 'Preview'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.emeraldPrimary,
@@ -304,84 +345,115 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 const Divider(),
                 SwitchListTile(
-                  secondary: const Icon(Icons.menu_book, color: AppTheme.emeraldPrimary),
+                  secondary: const Icon(Icons.menu_book,
+                      color: AppTheme.emeraldPrimary),
                   title: const Text('Quran Recitation Reminders'),
                   subtitle: const Text('Receive scheduled Quran alerts'),
                   value: appSettings['quran_notifications'] ?? true,
                   onChanged: (val) {
-                    ref.read(settingsNotifierProvider.notifier).setBool('quran_notifications', val);
+                    ref
+                        .read(settingsNotifierProvider.notifier)
+                        .setBool('quran_notifications', val);
                   },
                 ),
                 const Divider(),
                 SwitchListTile(
-                  secondary: const Icon(Icons.task_alt, color: AppTheme.emeraldPrimary),
+                  secondary: const Icon(Icons.task_alt,
+                      color: AppTheme.emeraldPrimary),
                   title: const Text('Task Reminders'),
                   subtitle: const Text('Receive work activity notifications'),
                   value: appSettings['task_notifications'] ?? true,
                   onChanged: (val) {
-                    ref.read(settingsNotifierProvider.notifier).setBool('task_notifications', val);
+                    ref
+                        .read(settingsNotifierProvider.notifier)
+                        .setBool('task_notifications', val);
                   },
                 ),
               ],
             ),
           ),
           const SizedBox(height: 20),
-
           _buildSectionHeader('Preferences & Appearance'),
           Card(
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.brightness_6, color: AppTheme.emeraldPrimary),
+                  leading: const Icon(Icons.brightness_6,
+                      color: AppTheme.emeraldPrimary),
                   title: const Text('App Theme'),
                   subtitle: Text(themeMode.name.toUpperCase()),
                   onTap: () => _showThemePicker(context, themeMode),
                 ),
                 const Divider(),
                 SwitchListTile(
-                  secondary: const Icon(Icons.access_time, color: AppTheme.emeraldPrimary),
+                  secondary: const Icon(Icons.access_time,
+                      color: AppTheme.emeraldPrimary),
                   title: const Text('24-Hour Clock Format'),
-                  subtitle: const Text('Display time as 14:30 instead of 2:30 PM'),
+                  subtitle:
+                      const Text('Display time as 14:30 instead of 2:30 PM'),
                   value: appSettings['use_24hr_clock'] ?? false,
                   onChanged: (val) {
-                    ref.read(settingsNotifierProvider.notifier).setBool('use_24hr_clock', val);
+                    ref
+                        .read(settingsNotifierProvider.notifier)
+                        .setBool('use_24hr_clock', val);
                   },
                 ),
                 const Divider(),
                 ListTile(
-                  leading: const Icon(Icons.language, color: AppTheme.emeraldPrimary),
+                  leading: const Icon(Icons.language,
+                      color: AppTheme.emeraldPrimary),
                   title: const Text('Language'),
                   subtitle: Text(appSettings['language'] ?? 'English'),
-                  onTap: () => _showLanguagePicker(context, appSettings['language'] ?? 'English'),
+                  onTap: () => _showLanguagePicker(
+                      context, appSettings['language'] ?? 'English'),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 20),
-
           _buildSectionHeader('Premium Features'),
           _buildRemoveAdsCard(context),
           const SizedBox(height: 20),
-
+          _buildSectionHeader('Support the App'),
+          ListTile(
+            leading: const Icon(Icons.star_outline_rounded),
+            title: const Text('Rate My Namaz Scheduler'),
+            onTap: () => _openSupport(context, SupportAction.rate),
+          ),
+          ListTile(
+            leading: const Icon(Icons.ios_share_rounded),
+            title: const Text('Share the app'),
+            onTap: () => _openSupport(context, SupportAction.share),
+          ),
+          ListTile(
+            leading: const Icon(Icons.coffee_outlined),
+            title: const Text('Buy a coffee'),
+            onTap: () => _openSupport(context, SupportAction.coffee),
+          ),
           _buildSectionHeader('Data & Privacy'),
           Card(
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined, color: AppTheme.emeraldPrimary),
+                  leading: const Icon(Icons.privacy_tip_outlined,
+                      color: AppTheme.emeraldPrimary),
                   title: const Text('Privacy Policy'),
-                  subtitle: const Text('Review offline & local-first data protection'),
+                  subtitle: const Text(
+                      'Review offline & local-first data protection'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                   onTap: () => _showPrivacyPolicyDialog(context),
                 ),
                 const Divider(),
                 ListTile(
-                  leading: const Icon(Icons.backup, color: AppTheme.emeraldPrimary),
+                  leading:
+                      const Icon(Icons.backup, color: AppTheme.emeraldPrimary),
                   title: const Text('Backup / Export Data'),
                   subtitle: const Text('Export local database and history'),
                   onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Local data exported successfully to backup folder.')),
+                      const SnackBar(
+                          content: Text(
+                              'Local data exported successfully to backup folder.')),
                     );
                   },
                 ),
@@ -410,6 +482,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  void _openSupport(BuildContext context, SupportAction action) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => SupportDialog(action: action),
+    );
+  }
+
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8),
@@ -424,8 +503,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-
-  void _showOffsetsDialog(BuildContext context, PrayerCalculationSettings settings) {
+  void _showOffsetsDialog(
+      BuildContext context, PrayerCalculationSettings settings) {
     int fajr = settings.fajrOffset;
     int dhuhr = settings.dhuhrOffset;
     int asr = settings.asrOffset;
@@ -440,11 +519,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           content: SingleChildScrollView(
             child: Column(
               children: [
-                _buildOffsetRow('Fajr', fajr, (val) => setState(() => fajr = val)),
-                _buildOffsetRow('Dhuhr', dhuhr, (val) => setState(() => dhuhr = val)),
+                _buildOffsetRow(
+                    'Fajr', fajr, (val) => setState(() => fajr = val)),
+                _buildOffsetRow(
+                    'Dhuhr', dhuhr, (val) => setState(() => dhuhr = val)),
                 _buildOffsetRow('Asr', asr, (val) => setState(() => asr = val)),
-                _buildOffsetRow('Maghrib', maghrib, (val) => setState(() => maghrib = val)),
-                _buildOffsetRow('Isha', isha, (val) => setState(() => isha = val)),
+                _buildOffsetRow(
+                    'Maghrib', maghrib, (val) => setState(() => maghrib = val)),
+                _buildOffsetRow(
+                    'Isha', isha, (val) => setState(() => isha = val)),
               ],
             ),
           ),
@@ -454,7 +537,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.emeraldPrimary),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.emeraldPrimary),
               onPressed: () async {
                 await ref.read(prayerSettingsProvider.notifier).updateOffsets(
                       fajr: fajr,
@@ -473,7 +557,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildOffsetRow(String prayer, int current, ValueChanged<int> onChanged) {
+  Widget _buildOffsetRow(
+      String prayer, int current, ValueChanged<int> onChanged) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -486,7 +571,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 icon: const Icon(Icons.remove_circle_outline),
                 onPressed: () => onChanged(current - 1),
               ),
-              Text('$current min', style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text('$current min',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
               IconButton(
                 icon: const Icon(Icons.add_circle_outline),
                 onPressed: () => onChanged(current + 1),
@@ -559,7 +645,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               groupValue: currentLang,
               onChanged: (val) {
                 if (val != null) {
-                  ref.read(settingsNotifierProvider.notifier).setString('language', val);
+                  ref
+                      .read(settingsNotifierProvider.notifier)
+                      .setString('language', val);
                   Navigator.pop(ctx);
                 }
               },
@@ -570,7 +658,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               groupValue: currentLang,
               onChanged: (val) {
                 if (val != null) {
-                  ref.read(settingsNotifierProvider.notifier).setString('language', val);
+                  ref
+                      .read(settingsNotifierProvider.notifier)
+                      .setString('language', val);
                   Navigator.pop(ctx);
                 }
               },
@@ -602,7 +692,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SnackBar(content: Text('Local records cleared.')),
               );
             },
-            child: const Text('Clear All', style: TextStyle(color: Colors.white)),
+            child:
+                const Text('Clear All', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -666,9 +757,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               side: BorderSide(color: Colors.green.shade300),
             ),
             child: ListTile(
-              leading: const Icon(Icons.verified, color: Colors.green, size: 28),
+              leading:
+                  const Icon(Icons.verified, color: Colors.green, size: 28),
               title: Text(
-                isReward ? '24h Ad-Free Reward Active' : 'Ads Removed (Premium Active)',
+                isReward
+                    ? '24h Ad-Free Reward Active'
+                    : 'Ads Removed (Premium Active)',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: Text(
@@ -678,10 +772,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               trailing: Chip(
                 label: Text(
-                  isReward ? AdService.instance.remainingRewardAdFreeText : 'ACTIVE',
-                  style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 11),
+                  isReward
+                      ? AdService.instance.remainingRewardAdFreeText
+                      : 'ACTIVE',
+                  style: const TextStyle(
+                      color: Colors.green,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11),
                 ),
-                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                backgroundColor:
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
             ),
           );
@@ -689,7 +789,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
         return Card(
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
@@ -701,7 +802,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              border: Border.all(color: AppTheme.goldAccent.withValues(alpha: 0.4), width: 1.5),
+              border: Border.all(
+                  color: AppTheme.goldAccent.withValues(alpha: 0.4),
+                  width: 1.5),
             ),
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -718,7 +821,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             color: AppTheme.goldAccent.withValues(alpha: 0.2),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.block, color: AppTheme.goldAccent, size: 24),
+                          child: const Icon(Icons.block,
+                              color: AppTheme.goldAccent, size: 24),
                         ),
                         const SizedBox(width: 12),
                         const Column(
@@ -726,25 +830,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           children: [
                             Text(
                               'Remove All Ads',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16),
                             ),
                             Text(
                               'Product: remove_ads',
-                              style: TextStyle(fontSize: 12, color: Colors.grey),
+                              style:
+                                  TextStyle(fontSize: 12, color: Colors.grey),
                             ),
                           ],
                         ),
                       ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: AppTheme.goldAccent,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Text(
                         r'$4.99',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14),
                       ),
                     ),
                   ],
@@ -762,7 +872,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.emeraldPrimary,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                         icon: const Icon(Icons.shopping_bag_outlined, size: 18),
@@ -776,32 +887,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const SizedBox(width: 8),
                     TextButton(
                       onPressed: () => _handleRestorePurchases(context),
-                      child: const Text('Restore', style: TextStyle(fontWeight: FontWeight.bold)),
+                      child: const Text('Restore',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
                 const Divider(height: 24),
-                // Rewarded Ad Option
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.emeraldPrimary,
-                          side: const BorderSide(color: AppTheme.emeraldPrimary, width: 1.5),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                // Hidden while AdMob serving is suspended or unavailable.
+                if (!AdService.adsTemporarilySuspended)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.emeraldPrimary,
+                            side: const BorderSide(
+                                color: AppTheme.emeraldPrimary, width: 1.5),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          icon: const Icon(Icons.card_giftcard,
+                              size: 18, color: AppTheme.goldAccent),
+                          label: const Text(
+                            'Watch Video (24h Free Ad-Free)',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          onPressed: () => _handleWatchRewardedAd(context),
                         ),
-                        icon: const Icon(Icons.card_giftcard, size: 18, color: AppTheme.goldAccent),
-                        label: const Text(
-                          'Watch Video (24h Free Ad-Free)',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        onPressed: () => _handleWatchRewardedAd(context),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -825,18 +941,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Product: remove_ads', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('Product: remove_ads',
+                style: TextStyle(fontWeight: FontWeight.bold)),
             Text('Price: \$4.99 (One-time payment)'),
             SizedBox(height: 12),
-            Text('Permanently remove all banner, interstitial, and rewarded ads from My Namaz Scheduler.'),
+            Text(
+                'Permanently remove all banner, interstitial, and rewarded ads from My Namaz Scheduler.'),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.emeraldPrimary),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.emeraldPrimary),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Purchase \$4.99', style: TextStyle(color: Colors.white)),
+            child: const Text('Purchase \$4.99',
+                style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -849,14 +971,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (success) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('🎉 Purchase successful! All ads have been permanently removed.'),
+              content: Text(
+                  '🎉 Purchase successful! All ads have been permanently removed.'),
               backgroundColor: AppTheme.emeraldPrimary,
             ),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Purchase could not be completed. Please try again.'),
+              content:
+                  Text('Purchase could not be completed. Please try again.'),
               backgroundColor: Colors.red,
             ),
           );
@@ -872,14 +996,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (isRestored) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✅ Previous purchase "remove_ads" restored successfully!'),
+            content:
+                Text('✅ Previous purchase "remove_ads" restored successfully!'),
             backgroundColor: AppTheme.emeraldPrimary,
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('No previous "remove_ads" purchase found on this device.'),
+            content:
+                Text('No previous "remove_ads" purchase found on this device.'),
           ),
         );
       }
@@ -901,7 +1027,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               backgroundColor: AppTheme.emeraldPrimary,
-              content: Text('🎉 Reward Earned! All ads removed for 24 hours across all settings & screens!'),
+              content: Text(
+                  '🎉 Reward Earned! All ads removed for 24 hours across all settings & screens!'),
             ),
           );
         }

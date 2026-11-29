@@ -1,3 +1,5 @@
+import 'package:mynamaz_scheduler/features/support/support_actions.dart';
+import 'package:mynamaz_scheduler/features/support/support_dialog.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,9 +28,12 @@ class MainShellScreen extends ConsumerStatefulWidget {
 }
 
 class _MainShellScreenState extends ConsumerState<MainShellScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, RouteAware {
   Timer? _alarmStatusTimer;
+  PageRoute<dynamic>? _supportRoute;
   bool _checkInOpen = false;
+  Future<bool>? _updateCheck;
+  int? _promptedUpdateVersion;
   bool _wasBackgrounded = false;
   bool _nativeAlarmRinging = false;
   final List<Widget> _screens = const [
@@ -44,6 +49,9 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_handleHardwareKey);
+    ref.read(supportPromptSessionProvider).visit(
+          ref.read(currentTabProvider) == 0 ? '/dashboard' : '/tab',
+        );
     _refreshAlarmStatus();
     _alarmStatusTimer = Timer.periodic(
       const Duration(seconds: 1),
@@ -52,7 +60,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         AdService.instance.onDashboardVisible();
-        _openPendingRecords();
+        unawaited(_openPendingRecords().whenComplete(_scheduleSupportPrompt));
       }
     });
   }
@@ -63,7 +71,10 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
     try {
       await ref.read(todayPrayerRecordsProvider.notifier).loadTodayRecords();
       await ref.read(prayerSettingsProvider.notifier).ready;
-      final location = await ref.read(locationDataProvider.future);
+      // Do not let an unresolved location request block every startup popup.
+      final location = await ref.read(locationDataProvider.future).timeout(
+            const Duration(seconds: 5),
+          );
       if (!mounted) return;
       await PrayerTimeChangeService.check(ref.read(prayerTimingsProvider));
       final pending = await PrayerCheckInService.load(
@@ -89,12 +100,100 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
       _wasBackgrounded = true;
     } else if (state == AppLifecycleState.resumed && _wasBackgrounded) {
       _wasBackgrounded = false;
-      _openPendingRecords();
+      unawaited(_openPendingRecords().whenComplete(() {
+        if (mounted) unawaited(_checkForAppUpdate());
+      }));
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && route != _supportRoute) {
+      supportRouteObserver.unsubscribe(this);
+      _supportRoute = route;
+      supportRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPushNext() {
+    ref.read(supportPromptSessionProvider).visit('/route');
+  }
+
+  @override
+  void didPopNext() {
+    if (ref.read(currentTabProvider) == 0) {
+      ref.read(supportPromptSessionProvider).visit('/dashboard');
+      _scheduleSupportPrompt();
+    }
+  }
+
+  Future<bool> _checkForAppUpdate() => _updateCheck ??=
+      _performUpdateCheck().whenComplete(() => _updateCheck = null);
+
+  Future<bool> _performUpdateCheck() async {
+    final version = await SupportActions.availableUpdate()
+        .timeout(const Duration(seconds: 3), onTimeout: () => null);
+    if (!mounted ||
+        version == null ||
+        version == _promptedUpdateVersion ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return false;
+    }
+    _promptedUpdateVersion = version;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.system_update_rounded),
+        title: const Text('Update available'),
+        content: const Text(
+            'A newer version of My Namaz Scheduler is available on Google Play.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Later')),
+          FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Update')),
+        ],
+      ),
+    );
+    if (!mounted || accepted != true) return true;
+    try {
+      await SupportActions.openUpdate();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Could not open the update. Try Google Play.')),
+        );
+      }
+    }
+    return true;
+  }
+
+  void _scheduleSupportPrompt() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (ref.read(currentTabProvider) != 0) return;
+      final updateShown = await _checkForAppUpdate();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (ref.read(currentTabProvider) != 0) return;
+      final action = ref.read(supportPromptSessionProvider).claim();
+      if (action == null || updateShown) return;
+      unawaited(showDialog<void>(
+        context: context,
+        builder: (_) => SupportDialog(action: action),
+      ));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
   void dispose() {
+    supportRouteObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     _alarmStatusTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
@@ -119,6 +218,11 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(currentTabProvider, (previous, next) {
+      final session = ref.read(supportPromptSessionProvider);
+      session.visit(next == 0 ? '/dashboard' : '/tab');
+      if (next == 0) _scheduleSupportPrompt();
+    });
     final currentIndex = ref.watch(currentTabProvider);
 
     return Scaffold(

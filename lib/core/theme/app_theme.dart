@@ -3,16 +3,28 @@ import 'package:flutter/material.dart';
 class AppTheme {
   // Brand Colors
   static const Color emeraldPrimary = Color(0xFF0F766E); // Deep Emerald Teal
-  static const Color emeraldLight = Color(0xFF14B8A6);   // Bright Emerald
-  static const Color emeraldDark = Color(0xFF064E3B);    // Forest Emerald
-  static const Color goldAccent = Color(0xFFD97706);     // Warm Gold
-  static const Color goldLight = Color(0xFFF59E0B);      // Amber Gold
-  
+  static const Color emeraldLight = Color(0xFF14B8A6); // Bright Emerald
+  static const Color emeraldDark = Color(0xFF064E3B); // Forest Emerald
+  static const Color goldAccent = Color(0xFFD97706); // Warm Gold
+  static const Color goldLight = Color(0xFFF59E0B); // Amber Gold
+
   static const Color cardBgLight = Color(0xFFFFFFFF);
   static const Color scaffoldBgLight = Color(0xFFF8FAFC);
-  
+
   static const Color cardBgDark = Color(0xFF1E293B);
   static const Color scaffoldBgDark = Color(0xFF0F172A);
+
+  static DialogThemeData _popupTheme(Color background, Color accent) {
+    return DialogThemeData(
+      backgroundColor: background,
+      surfaceTintColor: Colors.transparent,
+      iconColor: accent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: accent.withValues(alpha: .24)),
+      ),
+    );
+  }
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -20,6 +32,7 @@ class AppTheme {
       brightness: Brightness.light,
       primaryColor: emeraldPrimary,
       scaffoldBackgroundColor: scaffoldBgLight,
+      dialogTheme: _popupTheme(cardBgLight, goldAccent),
       colorScheme: ColorScheme.fromSeed(
         seedColor: emeraldPrimary,
         primary: emeraldPrimary,
@@ -78,6 +91,7 @@ class AppTheme {
       brightness: Brightness.dark,
       primaryColor: emeraldLight,
       scaffoldBackgroundColor: scaffoldBgDark,
+      dialogTheme: _popupTheme(cardBgDark, goldLight),
       colorScheme: ColorScheme.fromSeed(
         seedColor: emeraldPrimary,
         primary: emeraldLight,

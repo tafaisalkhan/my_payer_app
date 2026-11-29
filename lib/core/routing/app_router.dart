@@ -5,6 +5,7 @@ import 'package:mynamaz_scheduler/features/onboarding/presentation/screens/onboa
 import 'package:mynamaz_scheduler/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:mynamaz_scheduler/features/settings/presentation/screens/settings_screen.dart';
 import 'package:mynamaz_scheduler/features/prayer/presentation/screens/prayer_records_screen.dart';
+import 'package:mynamaz_scheduler/features/support/support_actions.dart';
 import 'package:mynamaz_scheduler/shared/widgets/main_shell_screen.dart';
 
 class AdNavigationObserver extends NavigatorObserver {
@@ -29,7 +30,7 @@ class AppRouter {
   static Future<GoRouter> createRouter() async {
     return GoRouter(
       initialLocation: '/splash',
-      observers: [AdNavigationObserver()],
+      observers: [AdNavigationObserver(), supportRouteObserver],
       routes: [
         GoRoute(
           path: '/splash',
