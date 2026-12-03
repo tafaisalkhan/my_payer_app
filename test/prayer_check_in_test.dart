@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:mynamaz_scheduler/features/prayer/data/repositories/prayer_repository.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/models/prayer_record.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/models/prayer_timing.dart';
@@ -44,6 +45,49 @@ class _FakePrayerRepository extends PrayerRepository {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('new Android install date replaces an older restored date', () async {
+    SharedPreferences.setMockInitialValues({
+      'prayer_tracking_install_date': '2026-11-12T00:00:00.000',
+    });
+    const channel = MethodChannel('com.mynamaz.scheduler/volume');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'getFirstInstallTime') {
+        return DateTime(2026, 11, 30, 9).millisecondsSinceEpoch;
+      }
+      return null;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding
+        .instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+
+    expect(await PrayerCheckInService.installDate(), DateTime(2026, 11, 30));
+  });
+
+  test('old restored install date does not create entries for a new tracker',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      'prayer_tracking_install_date': '2026-11-01T00:00:00.000',
+    });
+
+    final pending = await PrayerCheckInService.load(
+      repository: _FakePrayerRepository([]),
+      latitude: 24,
+      longitude: 67,
+      settings: const PrayerCalculationSettings(),
+      now: DateTime(2026, 11, 30, 16, 30),
+    );
+
+    expect(pending.map((item) => item.dateIso).toSet(), {'2026-11-30'});
+    expect(pending.map((item) => item.prayer), ['Fajr', 'Dhuhr', 'Asr']);
+    expect(
+      await PrayerCheckInService.installDate(),
+      DateTime(2026, 11, 30),
+    );
+  });
+
   test(
       'catch-up includes unmarked prayers since install, but no future prayers',
       () async {

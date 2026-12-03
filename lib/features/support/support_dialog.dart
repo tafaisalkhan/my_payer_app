@@ -57,6 +57,7 @@ class _SupportDialogState extends ConsumerState<SupportDialog> {
     final pending = isCoffee && coffee.status == CoffeeStatus.pending;
     final price = coffee.product?.price ?? (coffee.preview ? '\$1.99' : '');
     final icon = switch (widget.action) {
+      SupportAction.progress => Icons.insights_rounded,
       SupportAction.rate => Icons.star_rounded,
       SupportAction.share => Icons.ios_share_rounded,
       SupportAction.coffee => Icons.coffee_outlined,
@@ -64,6 +65,7 @@ class _SupportDialogState extends ConsumerState<SupportDialog> {
     final title = purchased
         ? 'Thank you for\nyour support.'
         : switch (widget.action) {
+            SupportAction.progress => 'Your Namaz\nprogress report.',
             SupportAction.rate => 'Enjoying\nMy Namaz Scheduler?',
             SupportAction.share => 'Good habits\nare better shared.',
             SupportAction.coffee => 'A little coffee.\nA lot of support.',
@@ -71,6 +73,8 @@ class _SupportDialogState extends ConsumerState<SupportDialog> {
     final description = purchased
         ? 'Your coffee helps support the app. We appreciate it.'
         : switch (widget.action) {
+            SupportAction.progress =>
+              'Review your prayer progress and compare it with the previous period.',
             SupportAction.rate =>
               'Leave an honest review on Google Play. Your feedback helps improve prayer reminders and scheduling.',
             SupportAction.share =>
@@ -81,6 +85,7 @@ class _SupportDialogState extends ConsumerState<SupportDialog> {
     final label = purchased
         ? 'You’re welcome'
         : switch (widget.action) {
+            SupportAction.progress => 'View progress',
             SupportAction.rate => 'Rate on Google Play',
             SupportAction.share => 'Share the app',
             SupportAction.coffee => pending

@@ -46,10 +46,26 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
+        manifestPlaceholders["admobAppId"] =
+            project.findProperty("ADMOB_APP_ID")?.toString()
+                ?: System.getenv("ADMOB_APP_ID")
+                ?: ""
+        manifestPlaceholders["appLabel"] = "My Namaz"
     }
 
     buildTypes {
+        debug {
+            versionNameSuffix = "-debug"
+            manifestPlaceholders["appLabel"] = "My Namaz"
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-3940256099942544~3347511713"
+        }
         release {
+            manifestPlaceholders["appLabel"] = "My Namaz"
+            manifestPlaceholders["admobAppId"] =
+                project.findProperty("ADMOB_APP_ID")?.toString()
+                    ?: System.getenv("ADMOB_APP_ID")
+                    ?: ""
             proguardFiles("proguard-rules.pro")
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
@@ -72,4 +88,8 @@ dependencies {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("com.google.android.play:app-update:2.1.0")
 }

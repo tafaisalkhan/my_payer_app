@@ -7,9 +7,22 @@ import 'package:mynamaz_scheduler/core/theme/app_theme.dart';
 import 'package:mynamaz_scheduler/features/settings/presentation/screens/settings_screen.dart';
 import 'package:mynamaz_scheduler/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:flutter/foundation.dart';
+import 'package:mynamaz_scheduler/core/config/app_config.dart';
+import 'package:mynamaz_scheduler/core/subscription/subscription_providers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:mynamaz_scheduler/core/backup/cloud_backup_scheduler.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (AppConfig.hasSupabaseConfig) {
+    await Supabase.initialize(
+      url: AppConfig.supabaseUrl,
+      publishableKey: AppConfig.supabasePublishableKey,
+    );
+  }
+
+  await scheduleNamazMidnightBackup();
 
   // Global Flutter framework error handling
   FlutterError.onError = (FlutterErrorDetails details) {
@@ -33,7 +46,8 @@ void main() async {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.refresh_rounded, size: 36, color: AppTheme.emeraldPrimary),
+              const Icon(Icons.refresh_rounded,
+                  size: 36, color: AppTheme.emeraldPrimary),
               const SizedBox(height: 8),
               Text(
                 'Loading...',
@@ -88,6 +102,7 @@ class MyNamazSchedulerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    ref.watch(subscriptionProvider);
 
     return MaterialApp.router(
       title: 'My Namaz Scheduler',

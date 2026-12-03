@@ -42,3 +42,27 @@ These edits appear aimed at Android startup and alarm reliability. Their intende
 - Tests: `test/`.
 
 On this machine, Git may report `dubious ownership` under the sandbox account. For read-only Git commands, pass `-c safe.directory='C:/Users/Supreme Traders/Documents/interview/mynamaz_schudler'` to that invocation.
+
+## 2026-12-03 — Backup formats and progress prompt
+
+- Local share now creates an uncompressed TAR-based `.bin` backup and local restore accepts `.bin` only.
+- Supabase upload creates a real compressed ZIP at `<user-id>/namaz/latest.zip`; cloud restore explicitly decodes it as ZIP.
+- Backup manifest, app identity, database checksum, and safe preference filtering remain enforced.
+- ZIP is reserved for Supabase; local backup and restore do not use ZIP.
+- The automatic dashboard prompt rotation now includes Namaz Progress, Share, Coffee, and Rate, with only one claimed prompt shown at a time.
+- The progress popup offers day, week, month, and year comparisons against the preceding equivalent period.
+- Production package identity is retained for Google Play testing; no `.testing` application ID is configured.
+- Verification is pending. Before Play upload, test cloud upload, change local records, restore, restart, and confirm prayer records and preferences.
+
+## 2026-12-03 — Cloud Plus Play release 1.0.29+30
+
+- Cloud ZIP backup and restore were verified end-to-end after uninstall and
+  reinstall. Archive metadata now records the real manifest/preference sizes.
+- Added monthly/yearly Play subscriptions, the configured VIP account, manual
+  upload/restore, and fresh-install overwrite protection.
+- Added Android WorkManager scheduling around local midnight with network
+  constraint and same-day catch-up when the app opens.
+- Production builds omit `CLOUD_BACKUP_TEST_BYPASS` and use protected production
+  AdMob values. When no production ad is available, no ad is shown.
+- Google Play signing SHA-1 fingerprints must be registered as Android OAuth
+  clients in Google Cloud in addition to the local upload-key fingerprint.

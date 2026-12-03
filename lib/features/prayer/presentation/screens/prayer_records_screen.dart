@@ -6,7 +6,9 @@ import 'package:mynamaz_scheduler/core/utils/date_formatter.dart';
 import 'package:mynamaz_scheduler/features/prayer/data/repositories/prayer_repository.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/models/prayer_record.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/prayer_check_in_service.dart';
+import 'package:mynamaz_scheduler/features/prayer/domain/prayer_progress_report.dart';
 import 'package:mynamaz_scheduler/features/prayer/presentation/providers/prayer_providers.dart';
+import 'package:mynamaz_scheduler/features/prayer/presentation/widgets/prayer_progress_report.dart';
 
 enum PrayerRecordsView { pending, day, week, month, year }
 
@@ -370,6 +372,21 @@ class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
             child: Text('Hijri: ${DateFormatter.formatHijri(_selectedDate)}',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium),
+          ),
+        if (_view == PrayerRecordsView.day ||
+            _view == PrayerRecordsView.week ||
+            _view == PrayerRecordsView.month ||
+            _view == PrayerRecordsView.year)
+          PrayerProgressReport(
+            records: data.records.values.toList(),
+            period: switch (_view) {
+              PrayerRecordsView.day => PrayerReportPeriod.day,
+              PrayerRecordsView.week => PrayerReportPeriod.week,
+              PrayerRecordsView.month => PrayerReportPeriod.month,
+              _ => PrayerReportPeriod.year,
+            },
+            selectedDate: _selectedDate,
+            installed: data.installed,
           ),
         if (_view == PrayerRecordsView.day) ..._dayCards(data),
         if (_view == PrayerRecordsView.week) ..._weekCards(data),

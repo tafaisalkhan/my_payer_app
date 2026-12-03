@@ -133,7 +133,8 @@ class AppDatabase {
   }
 
   Future<void> close() async {
-    final db = await instance.database;
-    db.close();
+    final db = _database;
+    _database = null;
+    if (db != null) await db.close();
   }
 }

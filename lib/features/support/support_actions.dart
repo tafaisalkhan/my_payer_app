@@ -1,19 +1,26 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
-enum SupportAction { rate, share, coffee }
+enum SupportAction { progress, rate, share, coffee }
 
-/// Offers one prompt each time the dashboard is entered.
+/// Offers the support prompts in a predictable rotation each time the
+/// dashboard is entered. Ad-related prompts are intentionally handled by
+/// AdService so they can stay hidden when ads are unavailable.
 class SupportPromptSession {
-  final Random random;
   bool _pending = false;
   String _path = '';
-  SupportPromptSession({Random? random}) : random = random ?? Random();
+  int _nextAction = 0;
+
+  static const _rotation = [
+    SupportAction.progress,
+    SupportAction.share,
+    SupportAction.coffee,
+    SupportAction.rate,
+  ];
 
   void visit(String path) {
     if (_path == path) return;
@@ -24,7 +31,9 @@ class SupportPromptSession {
   SupportAction? claim() {
     if (!_pending) return null;
     _pending = false;
-    return SupportAction.values[random.nextInt(SupportAction.values.length)];
+    final action = _rotation[_nextAction];
+    _nextAction = (_nextAction + 1) % _rotation.length;
+    return action;
   }
 }
 

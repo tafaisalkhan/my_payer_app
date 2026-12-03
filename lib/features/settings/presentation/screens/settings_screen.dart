@@ -10,6 +10,8 @@ import 'package:mynamaz_scheduler/core/theme/app_theme.dart';
 import 'package:mynamaz_scheduler/features/prayer/data/repositories/prayer_repository.dart';
 import 'package:mynamaz_scheduler/features/prayer/presentation/providers/prayer_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mynamaz_scheduler/features/settings/presentation/widgets/account_settings_card.dart';
+import 'package:mynamaz_scheduler/features/settings/presentation/widgets/backup_subscription_card.dart';
 
 final themeModeProvider =
     StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
@@ -132,6 +134,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _buildSectionHeader('Account & Backup'),
+          const AccountSettingsCard(),
+          const SizedBox(height: 16),
           _buildSectionHeader('Location & Calculation'),
           Card(
             child: Padding(
@@ -412,7 +417,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 20),
           _buildSectionHeader('Premium Features'),
-          _buildRemoveAdsCard(context),
+          const BackupSubscriptionCard(),
           const SizedBox(height: 20),
           _buildSectionHeader('Support the App'),
           ListTile(
@@ -744,6 +749,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  // Legacy purchase UI retained temporarily for migration reference.
+  // ignore: unused_element
   Widget _buildRemoveAdsCard(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: AdService.instance.isAdsRemovedNotifier,

@@ -12,10 +12,12 @@ import 'package:mynamaz_scheduler/features/prayer/presentation/screens/namaz_tra
 import 'package:mynamaz_scheduler/features/prayer/presentation/providers/prayer_providers.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/prayer_check_in_service.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/prayer_time_change_service.dart';
+import 'package:mynamaz_scheduler/features/prayer/presentation/widgets/prayer_progress_prompt_dialog.dart';
 import 'package:mynamaz_scheduler/features/qibla/presentation/screens/qibla_compass_screen.dart';
 import 'package:mynamaz_scheduler/features/quran/presentation/screens/quran_scheduler_screen.dart';
 import 'package:mynamaz_scheduler/features/tasks/presentation/screens/task_scheduler_screen.dart';
 import 'package:mynamaz_scheduler/core/ads/ad_service.dart';
+import 'package:mynamaz_scheduler/core/backup/cloud_backup_service.dart';
 import 'package:mynamaz_scheduler/shared/widgets/banner_ad_widget.dart';
 
 final currentTabProvider = StateProvider<int>((ref) => 0);
@@ -60,6 +62,12 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         AdService.instance.onDashboardVisible();
+        unawaited(CloudBackupService().automaticUploadIfDue().catchError(
+          (Object error) {
+            debugPrint('Automatic backup skipped: $error');
+            return null;
+          },
+        ));
         unawaited(_openPendingRecords().whenComplete(_scheduleSupportPrompt));
       }
     });
@@ -185,7 +193,9 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
       if (action == null || updateShown) return;
       unawaited(showDialog<void>(
         context: context,
-        builder: (_) => SupportDialog(action: action),
+        builder: (_) => action == SupportAction.progress
+            ? const PrayerProgressPromptDialog()
+            : SupportDialog(action: action),
       ));
     });
     WidgetsBinding.instance.ensureVisualUpdate();
