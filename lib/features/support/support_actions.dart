@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:mynamaz_scheduler/core/ads/ad_service.dart';
 
 enum SupportAction { progress, rate, share, coffee }
 
@@ -31,9 +32,19 @@ class SupportPromptSession {
   SupportAction? claim() {
     if (!_pending) return null;
     _pending = false;
-    final action = _rotation[_nextAction];
-    _nextAction = (_nextAction + 1) % _rotation.length;
-    return action;
+    for (var i = 0; i < _rotation.length; i++) {
+      final action = _rotation[_nextAction];
+      _nextAction = (_nextAction + 1) % _rotation.length;
+      if (action == SupportAction.rate && AdService.instance.appRated) {
+        continue;
+      }
+      if (action == SupportAction.coffee &&
+          AdService.instance.coffeePurchased) {
+        continue;
+      }
+      return action;
+    }
+    return null;
   }
 }
 
@@ -167,6 +178,10 @@ class SupportActions extends StateNotifier<CoffeeState> {
             (purchase.status == PurchaseStatus.purchased ||
                 purchase.status == PurchaseStatus.restored)) {
           await _billing.completePurchase(purchase);
+        }
+        if (purchase.status == PurchaseStatus.purchased ||
+            purchase.status == PurchaseStatus.restored) {
+          await AdService.instance.markCoffeePurchased();
         }
         if (!mounted) return;
         final status = switch (purchase.status) {

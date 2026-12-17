@@ -5,6 +5,7 @@ import 'package:mynamaz_scheduler/core/location/location_service.dart';
 import 'package:mynamaz_scheduler/core/utils/date_formatter.dart';
 import 'package:mynamaz_scheduler/features/prayer/data/repositories/prayer_repository.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/models/prayer_record.dart';
+import 'package:mynamaz_scheduler/features/prayer/domain/prayer_auto_habit_service.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/prayer_check_in_service.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/prayer_progress_report.dart';
 import 'package:mynamaz_scheduler/features/prayer/presentation/providers/prayer_providers.dart';
@@ -36,6 +37,7 @@ class _RecordData {
   final LocationData location;
   final PrayerCalculationSettings settings;
   final DateTime installed;
+  final Map<String, PrayerAutoHabit> autoHabits;
 
   const _RecordData(
       this.pending,
@@ -45,7 +47,8 @@ class _RecordData {
       this.missedDates,
       this.location,
       this.settings,
-      this.installed);
+      this.installed,
+      this.autoHabits);
 }
 
 class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
@@ -58,6 +61,8 @@ class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
   PrayerPlace? _place;
   int? _joinedRakats;
   bool? _takbirEUla;
+  bool _applyToUpcoming = false;
+  Map<String, PrayerAutoHabit> _autoHabits = const {};
   bool _saving = false;
   String? _error;
 
@@ -77,18 +82,20 @@ class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
     final repository = ref.read(prayerRepositoryProvider);
     final settings = ref.read(prayerSettingsProvider);
     final installed = await PrayerCheckInService.installDate();
-    final records = (await repository.getAllPrayerRecords())
-        .where((record) => record.date.compareTo(_iso(installed)) >= 0)
-        .toList();
     final pending = await PrayerCheckInService.load(
       repository: repository,
       latitude: location.latitude,
       longitude: location.longitude,
       settings: settings,
     );
+    final autoHabits = await PrayerAutoHabitService.loadAll();
+    _autoHabits = autoHabits;
+    final refreshedRecords = (await repository.getAllPrayerRecords())
+        .where((record) => record.date.compareTo(_iso(installed)) >= 0)
+        .toList();
     final completedByDate = <String, int>{};
     final missedDates = <String>{};
-    for (final record in records) {
+    for (final record in refreshedRecords) {
       if (record.status == PrayerStatus.onTime ||
           record.status == PrayerStatus.qada) {
         completedByDate.update(record.date, (count) => count + 1,
@@ -101,7 +108,7 @@ class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
     return _RecordData(
       pending,
       {
-        for (final record in records)
+        for (final record in refreshedRecords)
           '${record.date}_${record.prayerName.toUpperCase()}': record
       },
       completedByDate,
@@ -110,6 +117,7 @@ class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
       location,
       settings,
       installed,
+      autoHabits,
     );
   }
 
@@ -150,6 +158,7 @@ class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
               : existing.joinedRakats != null
                   ? false
                   : null;
+      _applyToUpcoming = _autoHabits.containsKey(item.prayer.toUpperCase());
       _error = null;
     });
   }
@@ -193,6 +202,22 @@ class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
                     : null,
             updatedAt: DateTime.now(),
           ));
+      if (_applyToUpcoming) {
+        await PrayerAutoHabitService.saveHabit(PrayerAutoHabit(
+          prayerName: item.prayer,
+          status: _status!,
+          place: onTime ? _place : null,
+          takbirEUla:
+              onTime && _place == PrayerPlace.mosque && _takbirEUla == true,
+          joinedRakats:
+              onTime && _place == PrayerPlace.mosque && _takbirEUla == false
+                  ? _joinedRakats
+                  : null,
+          effectiveFromDate: item.dateIso,
+        ));
+      } else if (_autoHabits.containsKey(item.prayer.toUpperCase())) {
+        await PrayerAutoHabitService.clearHabit(item.prayer);
+      }
       if (item.dateIso == _iso(DateTime.now())) {
         await ref.read(todayPrayerRecordsProvider.notifier).loadTodayRecords();
       }
@@ -720,7 +745,6 @@ class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
                     _joinedRakats = null;
                     _error = null;
                   });
-                  if (answer) _save(item);
                 },
               ),
           ]),
@@ -742,9 +766,23 @@ class _PrayerRecordsScreenState extends ConsumerState<PrayerRecordsScreen> {
             ]),
         ],
       ],
+      if (_status != null)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: _applyToUpcoming,
+          onChanged: _saving
+              ? null
+              : (val) => setState(() => _applyToUpcoming = val ?? false),
+          title: Text('Apply to all upcoming ${item.prayer} days'),
+          subtitle: const Text(
+            'Auto-logs this status daily until you turn it off',
+          ),
+        ),
       if (_error != null)
         Text(_error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      const SizedBox(height: 8),
       Row(mainAxisAlignment: MainAxisAlignment.end, children: [
         TextButton(
           onPressed: _saving ? null : () => setState(() => _editingKey = null),

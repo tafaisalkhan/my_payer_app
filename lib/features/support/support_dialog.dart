@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mynamaz_scheduler/core/ads/ad_service.dart';
 import 'support_actions.dart';
 
 class SupportDialog extends ConsumerStatefulWidget {
@@ -30,6 +31,7 @@ class _SupportDialogState extends ConsumerState<SupportDialog> {
     });
     try {
       if (widget.action == SupportAction.rate) {
+        await AdService.instance.markAppRated();
         await actions.rate();
       } else {
         await actions.share();

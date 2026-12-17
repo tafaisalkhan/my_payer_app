@@ -148,7 +148,17 @@ class PrayerProgressReport extends StatelessWidget {
               icon: Icons.warning_amber_rounded),
         ]),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
+      _SectionCard(
+        title: 'Day-by-day attention log',
+        subtitle: 'Exact days you missed Takbir-e-Ula, Rakats, or prayed at Home',
+        child: _AttentionDayBreakdown(
+          records: records,
+          start: current.start,
+          end: current.end,
+        ),
+      ),
+      const SizedBox(height: 72),
     ]);
   }
 
@@ -162,6 +172,175 @@ class PrayerProgressReport extends StatelessWidget {
     }
 
     return '${range(current)} compared with ${range(previous)}';
+  }
+}
+
+class _AttentionDayBreakdown extends StatelessWidget {
+  final List<PrayerRecord> records;
+  final DateTime start;
+  final DateTime end;
+
+  const _AttentionDayBreakdown({
+    required this.records,
+    required this.start,
+    required this.end,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final startIso = DateFormat('yyyy-MM-dd').format(start);
+    final endIso = DateFormat('yyyy-MM-dd').format(end);
+    final scoped = records
+        .where((r) =>
+            r.date.compareTo(startIso) >= 0 && r.date.compareTo(endIso) <= 0)
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    final missedTakbir = <String>[];
+    final missedRakats = <String>[];
+    final homeNamaz = <String>[];
+    final missedOrQada = <String>[];
+
+    String fmtDate(String iso) {
+      try {
+        return DateFormat('d MMM').format(DateTime.parse(iso));
+      } catch (_) {
+        return iso;
+      }
+    }
+
+    for (final r in scoped) {
+      final dayLabel = fmtDate(r.date);
+      if (r.status == PrayerStatus.onTime && r.place == PrayerPlace.mosque) {
+        if (!r.takbirEUla) {
+          missedTakbir.add('$dayLabel · ${r.prayerName}');
+        }
+        final fard = PrayerRecord.fardRakatCount(r.prayerName);
+        if (r.joinedRakats != null && r.joinedRakats! < fard) {
+          final missedCount = fard - r.joinedRakats!;
+          missedRakats.add('$dayLabel · ${r.prayerName} (-$missedCount)');
+        }
+      } else if (r.status == PrayerStatus.onTime &&
+          r.place == PrayerPlace.home) {
+        homeNamaz.add('$dayLabel · ${r.prayerName}');
+      } else if (r.status == PrayerStatus.notPrayed ||
+          r.status == PrayerStatus.qada) {
+        final tag = r.status == PrayerStatus.qada ? 'Qada' : 'Missed';
+        missedOrQada.add('$dayLabel · ${r.prayerName} ($tag)');
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _AttentionCategoryRow(
+          title: 'Missed Takbir-e-Ula',
+          icon: Icons.star_border_rounded,
+          color: Colors.amber.shade800,
+          items: missedTakbir,
+        ),
+        const SizedBox(height: 10),
+        _AttentionCategoryRow(
+          title: 'Missed Rakats',
+          icon: Icons.warning_amber_rounded,
+          color: Colors.deepOrange,
+          items: missedRakats,
+        ),
+        const SizedBox(height: 10),
+        _AttentionCategoryRow(
+          title: 'Home Namaz',
+          icon: Icons.home_outlined,
+          color: Colors.indigo,
+          items: homeNamaz,
+        ),
+        const SizedBox(height: 10),
+        _AttentionCategoryRow(
+          title: 'Missed / Qada',
+          icon: Icons.event_busy_outlined,
+          color: Colors.redAccent,
+          items: missedOrQada,
+        ),
+      ],
+    );
+  }
+}
+
+class _AttentionCategoryRow extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color color;
+  final List<String> items;
+
+  const _AttentionCategoryRow({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: color),
+              const SizedBox(width: 6),
+              Text(
+                '$title (${items.length})',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (items.isEmpty)
+            Text(
+              'MashaAllah! None in this period.',
+              style: theme.textTheme.bodySmall,
+            )
+          else
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final item in items.take(12))
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: color.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      item,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                if (items.length > 12)
+                  Text(
+                    '+${items.length - 12} more',
+                    style: theme.textTheme.bodySmall?.copyWith(color: color),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
   }
 }
 

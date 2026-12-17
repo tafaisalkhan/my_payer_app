@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:mynamaz_scheduler/features/prayer/data/repositories/prayer_repository.dart';
 import 'package:mynamaz_scheduler/features/prayer/domain/models/prayer_record.dart';
+import 'package:mynamaz_scheduler/features/prayer/domain/prayer_auto_habit_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PendingPrayerCheckIn {
@@ -75,6 +76,7 @@ class PrayerCheckInService {
     final current = now ?? DateTime.now();
     final today = DateTime(current.year, current.month, current.day);
     final records = await repository.getAllPrayerRecords();
+    final autoHabits = await PrayerAutoHabitService.loadAll();
     final installed = await _trackingStartDate(
       installed: await installDate(),
       today: today,
@@ -101,6 +103,30 @@ class PrayerCheckInService {
           continue;
         }
         if (marked.contains('${dateIso}_${timing.name.toUpperCase()}')) {
+          continue;
+        }
+        final habit = autoHabits[timing.name.toUpperCase()];
+        if (habit != null &&
+            habit.effectiveFromDate.isNotEmpty &&
+            dateIso.compareTo(habit.effectiveFromDate) >= 0) {
+          final id = '${dateIso}_${timing.name.toUpperCase()}';
+          await repository.savePrayerRecord(PrayerRecord(
+            id: id,
+            date: dateIso,
+            prayerName: timing.name,
+            status: habit.status,
+            place: habit.status == PrayerStatus.onTime ? habit.place : null,
+            takbirEUla: habit.status == PrayerStatus.onTime &&
+                habit.place == PrayerPlace.mosque &&
+                habit.takbirEUla,
+            joinedRakats: habit.status == PrayerStatus.onTime &&
+                    habit.place == PrayerPlace.mosque &&
+                    !habit.takbirEUla
+                ? habit.joinedRakats
+                : null,
+            updatedAt: current,
+          ));
+          marked.add(id);
           continue;
         }
         pending.add(PendingPrayerCheckIn(dateIso, timing.name, timing.time));
