@@ -13,6 +13,19 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+val admobSecretsFile = rootProject.file("../admob_secrets.json")
+val admobAppIdFromSecrets: String? = if (admobSecretsFile.exists()) {
+    Regex("\"ADMOB_APP_ID\"\\s*:\\s*\"([^\"]+)\"")
+        .find(admobSecretsFile.readText())
+        ?.groupValues?.getOrNull(1)
+        ?.takeIf { it.isNotBlank() }
+} else null
+val resolvedReleaseAdmobAppId: String =
+    project.findProperty("ADMOB_APP_ID")?.toString()?.takeIf { it.isNotBlank() }
+        ?: System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
+        ?: admobAppIdFromSecrets
+        ?: "ca-app-pub-3940256099942544~3347511713"
+
 android {
     namespace = "com.mynamaz.scheduler"
     compileSdk = flutter.compileSdkVersion
@@ -46,10 +59,7 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
-        manifestPlaceholders["admobAppId"] =
-            project.findProperty("ADMOB_APP_ID")?.toString()
-                ?: System.getenv("ADMOB_APP_ID")
-                ?: ""
+        manifestPlaceholders["admobAppId"] = resolvedReleaseAdmobAppId
         manifestPlaceholders["appLabel"] = "My Namaz"
     }
 
@@ -62,10 +72,7 @@ android {
         }
         release {
             manifestPlaceholders["appLabel"] = "My Namaz"
-            manifestPlaceholders["admobAppId"] =
-                project.findProperty("ADMOB_APP_ID")?.toString()
-                    ?: System.getenv("ADMOB_APP_ID")
-                    ?: ""
+            manifestPlaceholders["admobAppId"] = resolvedReleaseAdmobAppId
             proguardFiles("proguard-rules.pro")
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")

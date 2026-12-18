@@ -41,6 +41,7 @@ class AdService {
   bool _isRewardedLoading = false;
 
   DateTime? _rewardAdFreeUntil;
+  bool _sessionAdFree = false;
   DateTime? get rewardAdFreeUntil => _rewardAdFreeUntil;
 
   final ValueNotifier<bool> isAdsRemovedNotifier = ValueNotifier<bool>(false);
@@ -70,6 +71,7 @@ class AdService {
   }
 
   bool get isRewardAdFreeActive {
+    if (_sessionAdFree) return true;
     return _rewardAdFreeUntil != null &&
         DateTime.now().isBefore(_rewardAdFreeUntil!);
   }
@@ -308,25 +310,16 @@ class AdService {
     return removed || isRewardAdFreeActive;
   }
 
-  /// Grants 24 hours of ad-free experience as a reward for watching a Rewarded Ad
+  /// Grants ad-free experience for the current session as a reward for watching a Rewarded Ad
   Future<void> grantRewardAdFreeHours([int hours = 24]) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final now = DateTime.now();
-      final base =
-          (_rewardAdFreeUntil != null && now.isBefore(_rewardAdFreeUntil!))
-              ? _rewardAdFreeUntil!
-              : now;
-      final newUntil = base.add(Duration(hours: hours));
-      _rewardAdFreeUntil = newUntil;
-      await prefs.setInt(
-          _prefKeyRewardAdFreeUntil, newUntil.millisecondsSinceEpoch);
+      _sessionAdFree = true;
       isAdsRemovedNotifier.value = true;
 
       // Dispose preloaded interstitial
       _interstitialAd?.dispose();
       _interstitialAd = null;
-      debugPrint('Granted $hours hours ad-free reward until $newUntil');
+      debugPrint('Granted session ad-free reward');
     } catch (e) {
       debugPrint('Error granting reward: $e');
     }

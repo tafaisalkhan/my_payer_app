@@ -450,20 +450,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Divider(),
                 ListTile(
-                  leading:
-                      const Icon(Icons.backup, color: AppTheme.emeraldPrimary),
-                  title: const Text('Backup / Export Data'),
-                  subtitle: const Text('Export local database and history'),
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text(
-                              'Local data exported successfully to backup folder.')),
-                    );
-                  },
-                ),
-                const Divider(),
-                ListTile(
                   leading: const Icon(Icons.delete_forever, color: Colors.red),
                   title: const Text('Clear Local Data'),
                   subtitle: const Text('Reset prayer records and task logs'),
@@ -475,7 +461,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 30),
           const Center(
             child: Text(
-              'My Namaz Scheduler v1.0.0\nLocal-First Islamic Daily Planner',
+              'My Namaz Scheduler v1.0.30\nLocal-First Islamic Daily Planner',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey, fontSize: 12),
             ),
@@ -768,7 +754,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const Icon(Icons.verified, color: Colors.green, size: 28),
               title: Text(
                 isReward
-                    ? '24h Ad-Free Reward Active'
+                    ? 'Session Ad-Free Reward Active'
                     : 'Ads Removed (Premium Active)',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
@@ -917,7 +903,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           icon: const Icon(Icons.card_giftcard,
                               size: 18, color: AppTheme.goldAccent),
                           label: const Text(
-                            'Watch Video (24h Free Ad-Free)',
+                            'Watch Video (Ad-Free This Session)',
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           onPressed: () => _handleWatchRewardedAd(context),
@@ -1035,7 +1021,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SnackBar(
               backgroundColor: AppTheme.emeraldPrimary,
               content: Text(
-                  '🎉 Reward Earned! All ads removed for 24 hours across all settings & screens!'),
+                  '🎉 Reward Earned! All ads removed for this session!'),
             ),
           );
         }
