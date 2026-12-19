@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:mynamaz_scheduler/core/ads/ad_service.dart';
@@ -19,6 +20,8 @@ class BannerAdWidget extends StatefulWidget {
 class _BannerAdWidgetState extends State<BannerAdWidget> {
   BannerAd? _bannerAd;
   bool _isAdLoaded = false;
+  int _retryAttempts = 0;
+  Timer? _retryTimer;
 
   @override
   void initState() {
@@ -27,9 +30,12 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   }
 
   void _loadBanner() {
+    if (!mounted || AdService.instance.isAdsRemovedNotifier.value) return;
+    _bannerAd?.dispose();
     _bannerAd = AdService.instance.createBannerAd(
       size: widget.size,
       onAdLoaded: (ad) {
+        _retryAttempts = 0;
         if (mounted) {
           setState(() {
             _isAdLoaded = true;
@@ -44,6 +50,12 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
             _isAdLoaded = false;
             _bannerAd = null;
           });
+          if (_retryAttempts < 4 && !AdService.instance.isAdsRemovedNotifier.value) {
+            final delaySec = 3 * (1 << _retryAttempts);
+            _retryAttempts++;
+            _retryTimer?.cancel();
+            _retryTimer = Timer(Duration(seconds: delaySec), _loadBanner);
+          }
         }
       },
     );
@@ -53,6 +65,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
     _bannerAd?.dispose();
     super.dispose();
   }
