@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -48,100 +47,36 @@ final dailyMosqueImageProvider = FutureProvider<DailyMosqueImage>((ref) async {
     final client = HttpClient()
       ..userAgent = 'MyNamazScheduler/1.0 (daily mosque photo)';
     try {
-      final api = Uri.https('commons.wikimedia.org', '/w/api.php', {
-        'action': 'query',
-        'generator': 'categorymembers',
-        'gcmtitle': 'Category:Featured pictures of mosques',
-        'gcmtype': 'file',
-        'gcmlimit': '100',
-        'prop': 'imageinfo',
-        'iiprop': 'url|mime|extmetadata',
-        'iiurlwidth': '1200',
-        'format': 'json',
-      });
-      final response =
-          await (await client.getUrl(api).timeout(const Duration(seconds: 12)))
-              .close()
-              .timeout(const Duration(seconds: 12));
+      // Curated mosque photos on images.unsplash.com (verified reachable CDN)
+      const mosqueUrls = <String>[
+        'https://images.unsplash.com/photo-1564769625905-50e93615e769?w=1200&q=80',
+        'https://images.unsplash.com/photo-1542816417-0983c9c9ad53?w=1200&q=80',
+        'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?w=1200&q=80',
+        'https://images.unsplash.com/photo-1519817650390-64a93db51149?w=1200&q=80',
+        'https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=1200&q=80',
+      ];
+      final photoUrl = Uri.parse(mosqueUrls[dayNumber % mosqueUrls.length]);
+      final response = await (await client
+              .getUrl(photoUrl)
+              .timeout(const Duration(seconds: 12)))
+          .close()
+          .timeout(const Duration(seconds: 12));
       if (response.statusCode != HttpStatus.ok) {
-        throw HttpException('Photo catalog returned ${response.statusCode}');
+        throw HttpException('Daily mosque image returned ${response.statusCode}');
       }
-      final json = jsonDecode(await utf8.decoder
-          .bind(response)
-          .join()
-          .timeout(const Duration(seconds: 12))) as Map<String, dynamic>;
-      final pages = (json['query'] as Map?)?['pages'] as Map?;
-      final candidates =
-          (pages?.values ?? const []).whereType<Map>().where((page) {
-        final info = (page['imageinfo'] as List?)?.firstOrNull as Map?;
-        return info != null &&
-            (info['mime'] == 'image/jpeg' || info['mime'] == 'image/png') &&
-            info['thumburl'] is String;
-      }).toList()
-            ..sort((a, b) => '${a['title']}'.compareTo('${b['title']}'));
-      if (candidates.isEmpty) throw const FormatException('No mosque photos');
-
-      for (var offset = 0; offset < candidates.length && offset < 5; offset++) {
-        final page = candidates[(dayNumber + offset) % candidates.length];
-        final info = (page['imageinfo'] as List).first as Map;
-        try {
-          final photoResponse = await (await client
-                  .getUrl(Uri.parse(info['thumburl'] as String))
-                  .timeout(const Duration(seconds: 12)))
-              .close()
-              .timeout(const Duration(seconds: 12));
-          if (photoResponse.statusCode != HttpStatus.ok) continue;
-          final bytes = await photoResponse.fold<List<int>>(
-              <int>[],
-              (list, chunk) =>
-                  list..addAll(chunk)).timeout(const Duration(seconds: 15));
-          if (bytes.isEmpty) continue;
-
-          await imageFile.writeAsBytes(bytes, flush: true);
-          final metadata = info['extmetadata'] as Map?;
-          final artistHtml =
-              (metadata?['Artist'] as Map?)?['value'] as String? ??
-                  'Wikimedia Commons contributor';
-          final artist = artistHtml
-              .replaceAll(RegExp(r'<[^>]*>'), '')
-              .replaceAll('&amp;', '&')
-              .trim();
-          final license =
-              (metadata?['LicenseShortName'] as Map?)?['value'] as String? ??
-                  '';
-          final credit =
-              '${artist.isEmpty ? 'Wikimedia Commons contributor' : artist} / Wikimedia Commons${license.isEmpty ? '' : ' ($license)'}';
-          await creditFile.writeAsString(credit);
-          return DailyMosqueImage(FileImage(imageFile), credit);
-        } catch (error) {
-          debugPrint('Could not download mosque photo: $error');
-        }
+      final bytes = await consolidateHttpClientResponseBytes(response);
+      if (bytes.isEmpty) {
+        throw const HttpException('Daily mosque image was empty');
       }
-    } catch (error) {
-      debugPrint('Could not refresh daily mosque photo: $error');
+      await imageFile.writeAsBytes(bytes, flush: true);
+      const creditText = 'Photo via Unsplash';
+      await creditFile.writeAsString(creditText, flush: true);
+      return DailyMosqueImage(FileImage(imageFile), creditText);
     } finally {
-      client.close();
+      client.close(force: true);
     }
-
-    // Keep the most recent downloaded photo visible while offline.
-    final previous = directory
-        .listSync()
-        .whereType<File>()
-        .where((file) =>
-            path.basename(file.path).startsWith('mosque_day_') &&
-            file.path.endsWith('.jpg'))
-        .toList()
-      ..sort((a, b) => b.path.compareTo(a.path));
-    for (final file in previous) {
-      if (await file.length() == 0) continue;
-      final credit = File(file.path.replaceAll(RegExp(r'\.jpg$'), '.txt'));
-      return DailyMosqueImage(
-        FileImage(file),
-        await credit.exists() ? await credit.readAsString() : null,
-      );
-    }
-  } catch (error) {
-    debugPrint('Daily mosque photo unavailable: $error');
+  } catch (e) {
+    debugPrint('Could not refresh daily mosque photo: $e');
+    return fallback;
   }
-  return fallback;
 });

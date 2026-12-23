@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mynamaz_scheduler/core/ads/ad_service.dart';
 import 'package:mynamaz_scheduler/core/auth/auth_providers.dart';
 import 'package:mynamaz_scheduler/core/backup/cloud_backup_service.dart';
 import 'package:mynamaz_scheduler/core/backup/local_backup_service.dart';
 import 'package:mynamaz_scheduler/core/subscription/subscription_providers.dart';
 import 'package:mynamaz_scheduler/core/subscription/subscription_service.dart';
+import 'package:mynamaz_scheduler/features/settings/presentation/widgets/subscription_plan_button.dart';
 
 class BackupSubscriptionCard extends ConsumerStatefulWidget {
   const BackupSubscriptionCard({super.key});
@@ -28,20 +30,36 @@ class _BackupSubscriptionCardState
           ..showSnackBar(SnackBar(content: Text(message)));
       }
     } catch (error) {
+      debugPrint('Backup operation failed: $error');
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..clearSnackBars()
-          ..showSnackBar(SnackBar(content: Text('$error')));
+          ..showSnackBar(const SnackBar(
+            content: Text(
+                'Could not complete the backup operation. Please try again.'),
+          ));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _localBackup() => _run(() async {
+  Future<void> _runWithRewardedAd(Future<void> Function() action) async {
+    if (AdService.instance.isAdsRemoved) {
+      await action();
+      return;
+    }
+    AdService.instance.showRewardedAd(
+      onUserEarnedReward: (_) {
+        action();
+      },
+    );
+  }
+
+  Future<void> _localBackup() => _runWithRewardedAd(() => _run(() async {
         await LocalBackupService().shareBackup();
         return 'Local .bin backup created.';
-      });
+      }));
 
   Future<void> _localRestore() async {
     final confirmed = await showDialog<bool>(
@@ -64,12 +82,12 @@ class _BackupSubscriptionCardState
       ),
     );
     if (confirmed != true) return;
-    await _run(() async {
+    await _runWithRewardedAd(() => _run(() async {
       final restored = await LocalBackupService().pickAndRestore();
       return restored
           ? 'Backup restored. Restart the app to refresh every screen.'
           : 'Restore canceled.';
-    });
+    }));
   }
 
   @override
@@ -125,7 +143,7 @@ class _BackupSubscriptionCardState
           else if (!entitled) ...[
             Row(children: [
               Expanded(
-                child: _PlanButton(
+                child: SubscriptionPlanButton(
                   title: 'Monthly',
                   price: monthly?.price ?? r'$0.99 / month',
                   onPressed: subscription.loading
@@ -137,7 +155,7 @@ class _BackupSubscriptionCardState
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: _PlanButton(
+                child: SubscriptionPlanButton(
                   title: 'Yearly',
                   price: yearly?.price ?? r'$6.99 / year',
                   onPressed: subscription.loading
@@ -172,6 +190,12 @@ class _BackupSubscriptionCardState
               ),
             ]),
           ],
+          if (_busy) ...[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(),
+            const SizedBox(height: 6),
+            const Text('Backup or restore in progress…'),
+          ],
           if (subscription.loading) const LinearProgressIndicator(),
           if (subscription.message != null) ...[
             const SizedBox(height: 8),
@@ -184,28 +208,4 @@ class _BackupSubscriptionCardState
       ),
     );
   }
-}
-
-class _PlanButton extends StatelessWidget {
-  final String title;
-  final String price;
-  final VoidCallback? onPressed;
-
-  const _PlanButton({
-    required this.title,
-    required this.price,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) => FilledButton.tonal(
-        onPressed: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text(price, style: Theme.of(context).textTheme.bodySmall),
-          ]),
-        ),
-      );
 }

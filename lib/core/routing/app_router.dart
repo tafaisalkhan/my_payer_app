@@ -12,7 +12,11 @@ class AdNavigationObserver extends NavigatorObserver {
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPush(route, previousRoute);
-    if (previousRoute != null && route.settings.name != '/splash') {
+    final name = route.settings.name;
+    if (previousRoute != null &&
+        route is PageRoute &&
+        name != '/splash' &&
+        name != '/settings') {
       AdService.instance.registerNavigationAndMaybeShowInterstitial();
     }
   }
@@ -20,9 +24,7 @@ class AdNavigationObserver extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPop(route, previousRoute);
-    if (previousRoute != null) {
-      AdService.instance.registerNavigationAndMaybeShowInterstitial();
-    }
+    // Do not trigger interstitials on back navigation / closing dialogs
   }
 }
 

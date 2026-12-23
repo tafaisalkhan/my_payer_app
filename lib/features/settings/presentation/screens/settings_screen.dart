@@ -469,7 +469,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 30),
         ],
       ),
-      bottomNavigationBar: const BannerAdWidget(),
+      // Banner is already rendered once by MainShellScreen (avoid duplicate stacked banners)
     );
   }
 

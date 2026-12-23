@@ -325,12 +325,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ValueListenableBuilder<bool>(
-            valueListenable: AdService.instance.isInitializedNotifier,
-            builder: (context, isInitialized, _) => isInitialized
-                ? const BannerAdWidget()
-                : const SizedBox.shrink(),
-          ),
           NavigationBar(
             selectedIndex: currentIndex,
             onDestinationSelected: (index) {
@@ -373,6 +367,12 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
                 label: 'Tasks',
               ),
             ],
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: AdService.instance.isInitializedNotifier,
+            builder: (context, isInitialized, _) => isInitialized
+                ? const BannerAdWidget()
+                : const SizedBox.shrink(),
           ),
         ],
       ),

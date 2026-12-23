@@ -30,7 +30,14 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   }
 
   void _loadBanner() {
-    if (!mounted || AdService.instance.isAdsRemovedNotifier.value) return;
+    if (!mounted) return;
+    if (AdService.instance.isAdsRemovedNotifier.value) {
+      debugPrint('BannerAd skipped: isAdsRemovedNotifier is true');
+      return;
+    }
+    if (!AdService.hasProductionAdIds) {
+      debugPrint('BannerAd skipped: hasProductionAdIds is false');
+    }
     _bannerAd?.dispose();
     _bannerAd = AdService.instance.createBannerAd(
       size: widget.size,
